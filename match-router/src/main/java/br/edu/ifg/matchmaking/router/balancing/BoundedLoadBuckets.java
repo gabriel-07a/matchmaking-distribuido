@@ -1,0 +1,47 @@
+package br.edu.ifg.matchmaking.router.balancing;
+
+import java.util.Map;
+
+/**
+ * Regras do Bounded-Load Buckets. Sem I/O e sem estado: mesma entrada,
+ * mesma saída, em qualquer réplica do router.
+ */
+public final class BoundedLoadBuckets {
+
+    public static final double LIMITE_DIVIDIR = 1.25;
+    public static final double LIMITE_JUNTAR = 0.8;
+
+    private BoundedLoadBuckets() {
+    }
+
+    public static double media(Map<String, Double> cargas) {
+        if (cargas.isEmpty()) {
+            return 0.0;
+        }
+        double soma = 0.0;
+        for (double carga : cargas.values()) {
+            soma += carga;
+        }
+        return soma / cargas.size();
+    }
+
+    public static boolean deveDividir(double carga, double media) {
+        return media > 0 && carga > LIMITE_DIVIDIR * media;
+    }
+
+    public static boolean deveJuntar(double carga, double media) {
+        return media > 0 && carga < LIMITE_JUNTAR * media;
+    }
+
+    /**
+     * Engine com menor carga. Empate é resolvido pelo id, para que as duas
+     * réplicas escolham sempre o mesmo.
+     */
+    public static String menosCarregado(Map<String, Double> cargas) {
+        return cargas.entrySet().stream()
+                .min(Map.Entry.<String, Double>comparingByValue()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .map(Map.Entry::getKey)
+                .orElseThrow(() -> new IllegalArgumentException("nenhum engine disponível"));
+    }
+}
