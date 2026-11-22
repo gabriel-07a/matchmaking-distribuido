@@ -10,6 +10,20 @@ public final class MensagemJson {
     }
 
     public static Join lerJoin(String texto) throws Exception {
-        return MAPPER.readValue(texto, Join.class);
+        Join join = MAPPER.readValue(texto, Join.class);
+
+        if (join.playerId() == null || join.playerId().isBlank()) {
+            throw new IllegalArgumentException("campo playerId ausente");
+        }
+        if (join.mmr() == null) {
+            throw new IllegalArgumentException("campo mmr ausente");
+        }
+        if (join.region() == null || join.region().isBlank()) {
+            throw new IllegalArgumentException("campo region ausente");
+        }
+        if (join.ts() == null) {
+            throw new IllegalArgumentException("campo ts ausente");
+        }
+        return join;
     }
 }
