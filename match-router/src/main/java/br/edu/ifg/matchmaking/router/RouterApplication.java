@@ -3,6 +3,8 @@ package br.edu.ifg.matchmaking.router;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
+import br.edu.ifg.matchmaking.router.ws.Queued;
+import br.edu.ifg.matchmaking.router.ws.Sessoes;
 import io.javalin.Javalin;
 
 public class RouterApplication {
@@ -20,15 +22,19 @@ public class RouterApplication {
                 System.out.println("recebeu: " + mensagem);
                 try {
                     Join join = MensagemJson.lerJoin(mensagem);
-                    System.out.println("JOIN lido: " + join);
-                    ctx.send("JOIN recebido");
+                    Sessoes.registrar(join.playerId(), ctx);
+                    Queued queued = new Queued("QUEUED", join.playerId(), "NAO_DEFINIDO");
+                    ctx.send(MensagemJson.paraTexto(queued));
                 } catch (Exception e) {
                     Erro erro = new Erro("ERRO", e.getMessage());
                     ctx.send(MensagemJson.paraTexto(erro));
                 }
             });
 
-            ws.onClose(ctx -> System.out.println("desconectou"));
+            ws.onClose(ctx -> {
+                Sessoes.remover(ctx);
+                System.out.println("desconectou");
+            });
         });
 
         app.start(porta);
