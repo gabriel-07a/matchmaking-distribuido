@@ -26,4 +26,10 @@ public final class MensagemJson {
         }
         return join;
     }
+
+    public static String paraTexto(Object object) throws Exception {
+        return MAPPER.writeValueAsString(object);
+    }
+
+
 }
