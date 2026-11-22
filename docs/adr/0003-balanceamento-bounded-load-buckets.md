@@ -1,6 +1,6 @@
 # ADR-0003: Balanceamento de carga: Bounded-Load Buckets
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 1
 - **Requisito do edital:** 4 (algoritmo de balanceamento implementado pelo grupo)

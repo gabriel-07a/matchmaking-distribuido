@@ -1,6 +1,6 @@
 # ADR-0006: Pareamento entre faixas: empréstimo de tickets com lease
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2 (protocolo entre engines) e Pessoa 1 (descobrir no router quais engines a janela atinge)
 - **Requisito do edital:** 3 e 4 (complementa o balanceamento e a tolerância a falhas)

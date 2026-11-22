@@ -1,6 +1,6 @@
 # ADR-0007: Stack: Java 21, virtual threads, sem Spring, Maven multi-módulo
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 
