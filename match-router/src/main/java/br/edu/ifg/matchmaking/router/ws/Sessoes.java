@@ -20,7 +20,7 @@ public final class Sessoes {
     }
 
     public static void remover(WsContext ctx) {
-        SESSOES.values().remove(ctx);
+        SESSOES.values().removeIf(c -> c == ctx);
     }
 
     public static WsContext buscar(String playerId) {
