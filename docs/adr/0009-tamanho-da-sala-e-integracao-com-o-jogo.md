@@ -1,6 +1,6 @@
 # ADR-0009: Sala de 5 jogadores e integração com o jogo por eventos
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 

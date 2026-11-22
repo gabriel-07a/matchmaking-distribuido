@@ -1,6 +1,6 @@
 # ADR-0005: Ready Check com TTL e dead letter exchange em quorum queues
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 - **Requisito do edital:** 1 (middleware, com escolha justificada)

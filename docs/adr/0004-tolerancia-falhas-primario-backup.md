@@ -1,6 +1,6 @@
 # ADR-0004: Tolerância a falhas: replicação primário-backup com época
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 - **Requisito do edital:** 3 (algoritmo de tolerância a falhas implementado pelo grupo)

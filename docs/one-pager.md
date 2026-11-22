@@ -1,7 +1,7 @@
 # Matchmaking Distribuído · One-Pager
 
 **Disciplina:** Sistemas Distribuídos · Atividade Final
-**Grupo:** Pessoa 1 e Pessoa 2 · **Data:** 2026-11-19 · **Status:** rascunho para revisão
+**Grupo:** André Barbosa e Gabriel Arcanjo · **Data:** 2026-11-19 · **Status:** Aprovado
 
 ## Problema
 
@@ -9,7 +9,7 @@ Em jogos online, milhares de jogadores entram na fila ao mesmo tempo e precisam 
 
 ## Solução em uma frase
 
-Filas por faixa de MMR processadas em memória por engines replicados (primário e backup), com um router que balanceia a carga por faixa, um Ready Check cujo timer sobrevive a falhas no RabbitMQ, e tudo implantado no k3s.
+Filas por faixa de MMR(rank do jogador) processadas em memória por engines replicados (primário e backup), com um router que balanceia a carga por faixa, um Ready Check cujo timer sobrevive a falhas no RabbitMQ, e tudo implantado no k3s.
 
 ## Arquitetura
 
@@ -26,7 +26,7 @@ Observabilidade: Prometheus + Grafana          VIM: k3s (Deployment e StatefulSe
 | Peça | Papel |
 |---|---|
 | **Router** | Conexões WebSocket, tradução para gRPC, **algoritmo de balanceamento**. Sem estado crítico |
-| **Engine** | Fila em memória por faixa (PRATA, OURO, DIAMANTE), pareamento, Ready Check, **replicação e failover**. Estado crítico |
+| **Engine** | Fila em memória por faixa (PRATA, OURO, DIAMANTE ou qualquer outro tipo de divisão), pareamento, Ready Check, **replicação e failover**. Estado crítico |
 | **RabbitMQ** | Timer durável do Ready Check (TTL + DLX, quorum queues) e eventos com o jogo |
 | **PostgreSQL** | Histórico de partidas e penalidades, fora do caminho do pareamento |
 

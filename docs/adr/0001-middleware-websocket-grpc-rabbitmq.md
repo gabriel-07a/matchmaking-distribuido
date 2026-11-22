@@ -1,6 +1,6 @@
 # ADR-0001: Middleware de comunicação: WebSocket, gRPC e RabbitMQ
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 - **Requisito do edital:** 1 (middleware de comunicação com escolha justificada)

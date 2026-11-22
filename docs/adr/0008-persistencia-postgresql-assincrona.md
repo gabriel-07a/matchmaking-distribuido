@@ -1,6 +1,6 @@
 # ADR-0008: PostgreSQL fora do caminho crítico
 
-- **Status:** Proposto
+- **Status:** Aprovado
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 
