@@ -1,16 +1,18 @@
 package br.edu.ifg.matchmaking.router.balancing;
 
 public enum Tier {
-    PRATA(0,1199),
-    OURO(1200,1799),
-    DIAMANTE(1800,Integer.MAX_VALUE);
+    PRATA(0, 1199, "engine-0"),
+    OURO(1200, 1799, "engine-1"),
+    DIAMANTE(1800, Integer.MAX_VALUE, "engine-2");
 
     private final int minimo;
     private final int maximo;
+    private final String enginePrimario;
 
-    Tier(int minimo, int maximo) {
+    Tier(int minimo, int maximo, String enginePrimario) {
         this.minimo = minimo;
         this.maximo = maximo;
+        this.enginePrimario = enginePrimario;
     }
 
     public int minimo() {
@@ -19,6 +21,10 @@ public enum Tier {
 
     public int maximo() {
         return maximo;
+    }
+
+    public String enginePrimario() {
+        return enginePrimario;
     }
 
     public static Tier doMmr(int mmr) {

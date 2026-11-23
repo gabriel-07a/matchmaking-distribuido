@@ -25,6 +25,13 @@ class TierTest {
     }
 
     @Test
+    void cadaTierTemSeuEnginePrimario() {
+        assertEquals("engine-0", Tier.PRATA.enginePrimario());
+        assertEquals("engine-1", Tier.OURO.enginePrimario());
+        assertEquals("engine-2", Tier.DIAMANTE.enginePrimario());
+    }
+
+    @Test
     void mmrNegativoLancaErro() {
         assertThrows(IllegalArgumentException.class, () -> Tier.doMmr(-1));
     }
