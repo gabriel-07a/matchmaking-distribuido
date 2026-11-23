@@ -17,7 +17,7 @@ public record MatchmakingConfig(
     public static final MatchmakingConfig DEFAULT = new MatchmakingConfig(5, 50, 25, Duration.ofSeconds(5), 400);
 
     public MatchmakingConfig {
-        Objects.requireNonNull(windowStepInterval, "windowStepInteval");
+        Objects.requireNonNull(windowStepInterval, "windowStepInterval");
         if(playersPerMatch < 2){
             throw new IllegalArgumentException("playersPerMatch must be >= 2");
         }

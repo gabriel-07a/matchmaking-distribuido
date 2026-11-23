@@ -20,7 +20,7 @@ public record Ticket(String ticketId, String playerId, int mmr, Instant enqueued
         //esses métodos bloqueiam de cara a passagem de parâmetros nulos
         Objects.requireNonNull(ticketId, "ticketId");
         Objects.requireNonNull(playerId, "playerId");
-        Objects.requireNonNull(enqueuedAt, "enqueueAt");
+        Objects.requireNonNull(enqueuedAt, "enqueuedAt");
         // bloqueamos números negativos
         if(mmr < 0){
             throw new IllegalArgumentException("MMR cannot be negative: " + mmr);
