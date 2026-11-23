@@ -20,4 +20,13 @@ public enum Tier {
     public int maximo() {
         return maximo;
     }
+
+    public static Tier doMmr(int mmr) {
+        for (Tier tier : values()) {
+            if (mmr >= tier.minimo && mmr <= tier.maximo) {
+                return tier;
+            }
+        }
+        throw new IllegalArgumentException("MMR fora das faixas: " + mmr);
+    }
 }
