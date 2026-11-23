@@ -1,5 +1,6 @@
 package br.edu.ifg.matchmaking.router;
 
+import br.edu.ifg.matchmaking.router.balancing.Tier;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
@@ -23,9 +24,12 @@ public class RouterApplication {
                 try {
                     Join join = MensagemJson.lerJoin(mensagem);
 
+                    // Calcula o tier antes de registrar a sessão.
+                    // MMR fora de 0..MAX lança IllegalArgumentException aqui,
+                    // que cai no catch e vira ERRO, sem deixar sessão registrada.
+                    Tier tier = Tier.doMmr(join.mmr());
 
-
-                    //serve para evitar sessões fantasmas
+                    //serve para evitar sessoes fantasmas
                     String ja = ctx.attribute("playerId");
                     if (ja != null && !ja.equals(join.playerId())) {
                         ctx.send(MensagemJson.paraTexto(new Erro("ERRO", "conexao ja usa outro playerId")));
@@ -33,10 +37,8 @@ public class RouterApplication {
                     }
                     ctx.attribute("playerId", join.playerId());
 
-
-
                     Sessoes.registrar(join.playerId(), ctx);
-                    Queued queued = new Queued("QUEUED", join.playerId(), "NAO_DEFINIDO");
+                    Queued queued = new Queued("QUEUED", join.playerId(), tier.name());
                     ctx.send(MensagemJson.paraTexto(queued));
                 } catch (Exception e) {
                     Erro erro = new Erro("ERRO", e.getMessage());
