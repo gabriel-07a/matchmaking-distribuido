@@ -22,6 +22,19 @@ public class RouterApplication {
                 System.out.println("recebeu: " + mensagem);
                 try {
                     Join join = MensagemJson.lerJoin(mensagem);
+
+
+
+                    //serve para evitar sessões fantasmas
+                    String ja = ctx.attribute("playerId");
+                    if (ja != null && !ja.equals(join.playerId())) {
+                        ctx.send(MensagemJson.paraTexto(new Erro("ERRO", "conexao ja usa outro playerId")));
+                        return;
+                    }
+                    ctx.attribute("playerId", join.playerId());
+
+
+
                     Sessoes.registrar(join.playerId(), ctx);
                     Queued queued = new Queued("QUEUED", join.playerId(), "NAO_DEFINIDO");
                     ctx.send(MensagemJson.paraTexto(queued));
