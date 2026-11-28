@@ -9,18 +9,18 @@ class TierTest {
     @Test
     void bordasDePrata() {
         assertEquals(Tier.PRATA, Tier.doMmr(0));
-        assertEquals(Tier.PRATA, Tier.doMmr(1199));
+        assertEquals(Tier.PRATA, Tier.doMmr(999));
     }
 
     @Test
     void bordasDeOuro() {
-        assertEquals(Tier.OURO, Tier.doMmr(1200));
-        assertEquals(Tier.OURO, Tier.doMmr(1799));
+        assertEquals(Tier.OURO, Tier.doMmr(1000));
+        assertEquals(Tier.OURO, Tier.doMmr(1999));
     }
 
     @Test
     void bordasDeDiamante() {
-        assertEquals(Tier.DIAMANTE, Tier.doMmr(1800));
+        assertEquals(Tier.DIAMANTE, Tier.doMmr(2000));
         assertEquals(Tier.DIAMANTE, Tier.doMmr(5000));
     }
 

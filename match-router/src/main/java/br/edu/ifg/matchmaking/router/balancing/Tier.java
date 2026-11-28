@@ -1,9 +1,9 @@
 package br.edu.ifg.matchmaking.router.balancing;
 
 public enum Tier {
-    PRATA(0, 1199, "engine-0"),
-    OURO(1200, 1799, "engine-1"),
-    DIAMANTE(1800, Integer.MAX_VALUE, "engine-2");
+    PRATA(0, 999, "engine-0"),
+    OURO(1000, 1999, "engine-1"),
+    DIAMANTE(2000, Integer.MAX_VALUE, "engine-2");
 
     private final int minimo;
     private final int maximo;
