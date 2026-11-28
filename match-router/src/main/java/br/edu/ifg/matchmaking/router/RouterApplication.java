@@ -2,7 +2,7 @@ package br.edu.ifg.matchmaking.router;
 
 import br.edu.ifg.matchmaking.router.balancing.Tier;
 import br.edu.ifg.matchmaking.router.engine.EngineClient;
-import br.edu.ifg.matchmaking.router.engine.EngineMock;
+import br.edu.ifg.matchmaking.router.engine.EngineMockPorId;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
@@ -16,7 +16,7 @@ public class RouterApplication {
         String portaTexto = System.getenv("PORTA");
         int porta = portaTexto != null ? Integer.parseInt(portaTexto) : 8080;
 
-        EngineClient engine = new EngineMock();
+        EngineClient engine = new EngineMockPorId();
 
         Javalin app = Javalin.create();
 
