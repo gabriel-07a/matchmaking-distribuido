@@ -1,17 +1,22 @@
 package br.edu.ifg.matchmaking.router;
 
 import br.edu.ifg.matchmaking.router.balancing.Tier;
+import br.edu.ifg.matchmaking.router.engine.EngineClient;
+import br.edu.ifg.matchmaking.router.engine.EngineMock;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
 import br.edu.ifg.matchmaking.router.ws.Queued;
 import br.edu.ifg.matchmaking.router.ws.Sessoes;
+import br.edu.ifg.matchmaking.router.ws.TicketIds;
 import io.javalin.Javalin;
 
 public class RouterApplication {
     public static void main(String[] args) {
         String portaTexto = System.getenv("PORTA");
         int porta = portaTexto != null ? Integer.parseInt(portaTexto) : 8080;
+
+        EngineClient engine = new EngineMock();
 
         Javalin app = Javalin.create();
 
@@ -24,22 +29,38 @@ public class RouterApplication {
                 try {
                     Join join = MensagemJson.lerJoin(mensagem);
 
-                    // Calcula o tier antes de registrar a sessão.
-                    // MMR fora de 0..MAX lança IllegalArgumentException aqui,
-                    // que cai no catch e vira ERRO, sem deixar sessão registrada.
+                    // MMR fora das faixas lanca IllegalArgumentException, que cai no catch.
                     Tier tier = Tier.doMmr(join.mmr());
 
-                    //serve para evitar sessoes fantasmas
+                    // Evita sessoes fantasmas: uma conexao so usa um playerId.
                     String ja = ctx.attribute("playerId");
                     if (ja != null && !ja.equals(join.playerId())) {
                         ctx.send(MensagemJson.paraTexto(new Erro("ERRO", "conexao ja usa outro playerId")));
                         return;
                     }
-                    ctx.attribute("playerId", join.playerId());
 
-                    Sessoes.registrar(join.playerId(), ctx);
-                    Queued queued = new Queued("QUEUED", join.playerId(), tier.name());
-                    ctx.send(MensagemJson.paraTexto(queued));
+                    String ticketId = TicketIds.novo();
+                    int particao = tier.ordinal();
+
+                    EngineClient.ResultadoEnqueue resultado =
+                            engine.enqueue(particao, ticketId, join.playerId(), join.mmr());
+
+                    switch (resultado) {
+                        case ACCEPTED, DUPLICATE -> {
+                            ctx.attribute("playerId", join.playerId());
+                            ctx.attribute("ticketId", ticketId);
+                            Sessoes.registrar(join.playerId(), ctx);
+                            ctx.send(MensagemJson.paraTexto(new Queued("QUEUED", join.playerId(), tier.name())));
+                        }
+                        case NOT_PRIMARY -> ctx.send(MensagemJson.paraTexto(
+                                new Erro("ERRO", "engine nao primario para a particao")));
+                        case ALREADY_QUEUED -> ctx.send(MensagemJson.paraTexto(
+                                new Erro("ERRO", "jogador ja esta na fila")));
+                        case IN_MATCH -> ctx.send(MensagemJson.paraTexto(
+                                new Erro("ERRO", "jogador ja esta em partida")));
+                        case PENALIZED -> ctx.send(MensagemJson.paraTexto(
+                                new Erro("ERRO", "jogador penalizado")));
+                    }
                 } catch (Exception e) {
                     Erro erro = new Erro("ERRO", e.getMessage());
                     ctx.send(MensagemJson.paraTexto(erro));
