@@ -7,7 +7,7 @@
 
 ## Contexto
 
-A fila de jogadores é dividida por **faixa de MMR** (PRATA 0–1199, OURO 1200–1799, DIAMANTE 1800+), e cada faixa é atendida por um engine. A carga é desigual por natureza: uma faixa pode lotar enquanto outra fica ociosa.
+A fila de jogadores é dividida por **faixa de MMR** (PRATA 0–999, OURO 1000–1999, DIAMANTE 2000+), e cada faixa é atendida por um engine. A carga é desigual por natureza: uma faixa pode lotar enquanto outra fica ociosa.
 
 Duas coisas precisam ficar separadas:
 - **Fila lógica:** uma fatia de MMR.
@@ -27,7 +27,7 @@ O router mantém um **mapa** "intervalo de MMR → engine" e o ajusta conforme a
 6. **Juntar de volta.** Abaixo de **0,8× a média**. A folga entre 1,25 e 0,8, mais uma espera mínima de **10 s** entre mudanças, evita oscilação.
 7. **Réplicas do router.** Cada uma calcula o mapa a partir da mesma tabela de carga. Pequenas diferenças momentâneas **não comprometem a correção**: o mapa só afeta o desempenho, e o empréstimo de tickets (ADR-0006) permite parear jogadores do mesmo intervalo mesmo em engines diferentes.
 
-O engine do Diamante pode, por exemplo, executar também uma fila lógica "Prata 700–1199", sem misturar esses jogadores com a fila Diamante.
+O engine do Diamante pode, por exemplo, executar também uma fila lógica "Prata 700–999", sem misturar esses jogadores com a fila Diamante.
 
 ## Alternativas consideradas
 

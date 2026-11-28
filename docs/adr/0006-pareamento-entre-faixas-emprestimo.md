@@ -7,7 +7,7 @@
 
 ## Contexto
 
-Cada jogador vive em **um** engine, e a janela de MMR chega a ±400. Um jogador perto da borda entre duas faixas (por exemplo 1190 na PRATA e 1210 no OURO) **precisa poder ser pareado** com quem está do outro lado. O mesmo problema aparece quando o balanceador divide uma faixa em dois engines (ADR-0003).
+Cada jogador vive em **um** engine, e a janela de MMR chega a ±400. Um jogador perto da borda entre duas faixas (por exemplo 990 na PRATA e 1010 no OURO) **precisa poder ser pareado** com quem está do outro lado. O mesmo problema aparece quando o balanceador divide uma faixa em dois engines (ADR-0003).
 
 A regra que não pode quebrar: **um jogador nunca fica em duas salas.**
 
@@ -56,7 +56,7 @@ O lease evita o travamento clássico do commit em duas fases: um coordenador mor
 
 ## Como validar
 
-- Jogador em 1190 e outro em 1210, em engines diferentes, são pareados.
+- Jogador em 990 e outro em 1010, em engines diferentes, são pareados.
 - Matar o dono **no meio** de um empréstimo: os tickets voltam sozinhos e o verificador de invariantes termina em 0 perdidos, 0 duplicados.
 - Matar o vizinho durante o empréstimo.
 
