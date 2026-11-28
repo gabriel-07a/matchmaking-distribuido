@@ -12,6 +12,9 @@ public final class MensagemJson {
     public static Join lerJoin(String texto) throws Exception {
         Join join = MAPPER.readValue(texto, Join.class);
 
+        if (join.type() == null || !join.type().equals("JOIN")) {
+            throw new IllegalArgumentException("tipo de mensagem invalido, esperado JOIN");
+        }
         if (join.playerId() == null || join.playerId().isBlank()) {
             throw new IllegalArgumentException("campo playerId ausente");
         }
@@ -30,6 +33,4 @@ public final class MensagemJson {
     public static String paraTexto(Object object) throws Exception {
         return MAPPER.writeValueAsString(object);
     }
-
-
 }

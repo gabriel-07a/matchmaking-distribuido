@@ -9,10 +9,11 @@ class MensagemJsonTest {
 
     @Test
     void leJoinValido() throws Exception {
-        String texto = "{\"playerId\":\"jogador1\",\"mmr\":1500,\"region\":\"BR\",\"ts\":1700000000000}";
+        String texto = "{\"type\":\"JOIN\",\"playerId\":\"jogador1\",\"mmr\":1500,\"region\":\"BR\",\"ts\":1700000000000}";
 
         Join join = MensagemJson.lerJoin(texto);
 
+        assertEquals("JOIN", join.type());
         assertEquals("jogador1", join.playerId());
         assertEquals(1500, join.mmr());
         assertEquals("BR", join.region());
@@ -21,13 +22,24 @@ class MensagemJsonTest {
 
     @Test
     void recusaJoinSemTs() {
-        String texto = "{\"playerId\":\"jogador1\",\"mmr\":1500,\"region\":\"BR\"}";
+        String texto = "{\"type\":\"JOIN\",\"playerId\":\"jogador1\",\"mmr\":1500,\"region\":\"BR\"}";
 
         IllegalArgumentException erro = assertThrows(
                 IllegalArgumentException.class,
                 () -> MensagemJson.lerJoin(texto));
 
         assertEquals("campo ts ausente", erro.getMessage());
+    }
+
+    @Test
+    void recusaTipoDiferenteDeJoin() {
+        String texto = "{\"type\":\"ACCEPT\",\"playerId\":\"jogador1\",\"mmr\":1500,\"region\":\"BR\",\"ts\":1700000000000}";
+
+        IllegalArgumentException erro = assertThrows(
+                IllegalArgumentException.class,
+                () -> MensagemJson.lerJoin(texto));
+
+        assertEquals("tipo de mensagem invalido, esperado JOIN", erro.getMessage());
     }
 
     @Test
