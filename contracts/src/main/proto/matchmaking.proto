@@ -1,0 +1,233 @@
+
+syntax = "proto3";
+
+package matchmaking.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "br.edu.ifg.matchmaking.contracts.v1";
+option java_outer_classname = "MatchmakingProto";
+
+service MatchmakingService {
+  // Coloca um jogador na fila da partição.
+  rpc Enqueue(EnqueueRequest) returns (EnqueueResponse);
+
+  // Tira o jogador da fila. Durante o Ready Check conta como recusa (penalidade).
+  rpc Leave(LeaveRequest) returns (LeaveResponse);
+
+  // Voto no Ready Check.
+  rpc Vote(VoteRequest) returns (VoteResponse);
+
+  // Carga e papel do engine. O router chama a cada 500 ms (ADR-0003).
+  rpc GetLoad(GetLoadRequest) returns (LoadReport);
+
+  // Stream aberto por cada router em cada engine. O engine envia primeiro o
+  // estado atual das partições em que é primário (Ready Checks abertos e
+  // partidas em andamento) e depois os eventos novos, conforme acontecem.
+  rpc SubscribeEvents(SubscribeEventsRequest) returns (stream MatchmakingEvent);
+}
+
+// ---------------------------------------------------------------- Enqueue
+
+message EnqueueRequest {
+  int32 partition_id = 1;
+  // Gerado pelo router (UUID). Um retry reenvia o mesmo id.
+  string ticket_id = 2;
+  string player_id = 3;
+  int32 mmr = 4;
+}
+
+enum EnqueueStatus {
+  ENQUEUE_STATUS_UNSPECIFIED = 0;
+  // Entrou na fila.
+  ENQUEUE_STATUS_ACCEPTED = 1;
+  // Esse ticket_id já está na fila (retry). Tratar como sucesso.
+  ENQUEUE_STATUS_DUPLICATE = 2;
+  // O jogador já tem outro ticket ativo.
+  ENQUEUE_STATUS_ALREADY_QUEUED = 3;
+  // O jogador está num Ready Check ou numa partida.
+  ENQUEUE_STATUS_IN_MATCH = 4;
+  // O jogador está cumprindo penalidade; ver penalty_ends_at.
+  ENQUEUE_STATUS_PENALIZED = 5;
+  // Este engine não é o primário da partição; ver primary_engine_id.
+  ENQUEUE_STATUS_NOT_PRIMARY = 6;
+}
+
+message EnqueueResponse {
+  EnqueueStatus status = 1;
+  // Preenchido com NOT_PRIMARY, se o engine souber quem é o primário.
+  string primary_engine_id = 2;
+  // Hora de entrada na fila (ACCEPTED e DUPLICATE).
+  google.protobuf.Timestamp enqueued_at = 3;
+  // Fim da penalidade (PENALIZED).
+  google.protobuf.Timestamp penalty_ends_at = 4;
+}
+
+// ---------------------------------------------------------------- Leave
+
+message LeaveRequest {
+  int32 partition_id = 1;
+  // Garante que um Leave atrasado não remova um ticket mais novo do jogador.
+  string ticket_id = 2;
+  string player_id = 3;
+}
+
+enum LeaveStatus {
+  LEAVE_STATUS_UNSPECIFIED = 0;
+  // Saiu da fila sem penalidade.
+  LEAVE_STATUS_LEFT = 1;
+  // Saiu durante o Ready Check: vale como recusa; ver penalty_ends_at.
+  LEAVE_STATUS_LEFT_PENALIZED = 2;
+  // Ticket não está na fila (já saiu ou já foi pareado). Tratar como sucesso.
+  LEAVE_STATUS_NOT_FOUND = 3;
+  LEAVE_STATUS_NOT_PRIMARY = 4;
+}
+
+message LeaveResponse {
+  LeaveStatus status = 1;
+  string primary_engine_id = 2;
+  google.protobuf.Timestamp penalty_ends_at = 3;
+}
+
+// ---------------------------------------------------------------- Vote
+
+message VoteRequest {
+  // Partição informada no evento MatchFound.
+  int32 partition_id = 1;
+  string match_id = 2;
+  string player_id = 3;
+  bool accept = 4;
+}
+
+enum VoteStatus {
+  VOTE_STATUS_UNSPECIFIED = 0;
+  // Voto registrado (ou repetição do mesmo voto).
+  VOTE_STATUS_RECORDED = 1;
+  // O jogador já votou diferente; o primeiro voto vale.
+  VOTE_STATUS_ALREADY_VOTED = 2;
+  // O Ready Check já terminou (prazo esgotado ou sala resolvida).
+  VOTE_STATUS_READY_CHECK_CLOSED = 3;
+  // Partida desconhecida ou o jogador não faz parte dela.
+  VOTE_STATUS_MATCH_NOT_FOUND = 4;
+  VOTE_STATUS_NOT_PRIMARY = 5;
+}
+
+message VoteResponse {
+  VoteStatus status = 1;
+  string primary_engine_id = 2;
+}
+
+// ---------------------------------------------------------------- GetLoad
+
+message GetLoadRequest {}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_PRIMARY = 1;
+  ROLE_BACKUP = 2;
+}
+
+message PartitionStatus {
+  int32 partition_id = 1;
+  Role role = 2;
+  int64 epoch = 3;
+  int32 queued_tickets = 4;
+  int32 open_ready_checks = 5;
+  // Primário sem backup disponível: segue funcionando, mas sem réplica.
+  bool degraded = 6;
+}
+
+message LoadReport {
+  // Ex.: "engine-0".
+  string engine_id = 1;
+  // Nota de carga do engine (fila, p95 da varredura e CPU; ADR-0003).
+  double load_score = 2;
+  // Todas as partições que este engine hospeda, como primário ou backup.
+  repeated PartitionStatus partitions = 3;
+  google.protobuf.Timestamp reported_at = 4;
+}
+
+// ---------------------------------------------------------------- Eventos
+
+message SubscribeEventsRequest {
+  // Nome do pod do router, para logs e métricas.
+  string subscriber_id = 1;
+}
+
+// Motivos enviados ao jogador. No JSON do WebSocket o router usa o nome sem
+// o prefixo (REASON_DECLINED -> "DECLINED"). Motivos que só o router conhece,
+// como ENGINE_UNAVAILABLE, não ficam aqui.
+enum Reason {
+  REASON_UNSPECIFIED = 0;
+  // Um jogador recusou o Ready Check.
+  REASON_DECLINED = 1;
+  // O prazo de 15 s do Ready Check acabou sem todos aceitarem.
+  REASON_READY_CHECK_TIMEOUT = 2;
+  // Um jogador saiu da fila durante o Ready Check.
+  REASON_LEFT_DURING_READY_CHECK = 3;
+}
+
+message MatchmakingEvent {
+  // Único por evento. O mesmo evento reenviado (estado inicial do stream)
+  // mantém o id, então o router descarta repetições.
+  string event_id = 1;
+  int32 partition_id = 2;
+  int64 epoch = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+
+  oneof payload {
+    MatchFound match_found = 10;
+    ReadyCheckProgress ready_check_progress = 11;
+    ReadyCheckCancelled ready_check_cancelled = 12;
+    MatchStarted match_started = 13;
+    MatchFinished match_finished = 14;
+  }
+}
+
+message MatchPlayer {
+  string player_id = 1;
+  int32 mmr = 2;
+}
+
+// Sala formada: começa o Ready Check.
+message MatchFound {
+  string match_id = 1;
+  repeated MatchPlayer players = 2;
+  google.protobuf.Timestamp ready_check_deadline = 3;
+}
+
+// Para a tela mostrar "3 de 5 aceitaram".
+message ReadyCheckProgress {
+  string match_id = 1;
+  int32 accepted = 2;
+  int32 required = 3;
+}
+
+// Sala desfeita. Quem aceitou volta para a fila mantendo a hora de entrada;
+// quem recusou, saiu ou não votou leva penalidade.
+message ReadyCheckCancelled {
+  string match_id = 1;
+  Reason reason = 2;
+  repeated string requeued_player_ids = 3;
+  repeated string penalized_player_ids = 4;
+  google.protobuf.Timestamp penalty_ends_at = 5;
+}
+
+// Todos aceitaram: a partida começou (evento match.started do ADR-0009).
+message MatchStarted {
+  string match_id = 1;
+  repeated string player_ids = 2;
+  // Vazios enquanto o game-simulator estiver no lugar do jogo real.
+  string server_address = 3;
+  string join_token = 4;
+}
+
+// A partida acabou (match.finished) ou passou do tempo máximo.
+// Os jogadores podem entrar na fila de novo.
+message MatchFinished {
+  string match_id = 1;
+  // Classificação final, do primeiro ao último. Vazia se acabou por tempo.
+  repeated string ranking = 2;
+  bool timed_out = 3;
+}
