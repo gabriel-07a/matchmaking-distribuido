@@ -17,11 +17,14 @@ import br.edu.ifg.matchmaking.contracts.v1.VoteResponse;
 import br.edu.ifg.matchmaking.contracts.v1.VoteStatus;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ServidorEngineFalso {
@@ -29,7 +32,7 @@ public class ServidorEngineFalso {
     static final int TAMANHO_SALA = 5;
 
     static final List<StreamObserver<MatchmakingEvent>> assinantes = new CopyOnWriteArrayList<>();
-    static final java.util.Map<Integer, List<MatchPlayer>> filas = new java.util.HashMap<>();
+    static final Map<Integer, List<MatchPlayer>> filas = new ConcurrentHashMap<>();
     static int contadorSala = 0;
 
     public static void main(String[] args) throws IOException, InterruptedException {
@@ -67,7 +70,12 @@ public class ServidorEngineFalso {
 
             System.out.println("sala formada " + matchId + " com " + TAMANHO_SALA + " jogadores na particao " + particao);
             for (StreamObserver<MatchmakingEvent> assinante : assinantes) {
-                assinante.onNext(evento);
+                try {
+                    assinante.onNext(evento);
+                } catch (Exception e) {
+                    assinantes.remove(assinante);
+                    System.out.println("assinante removido (stream cancelado)");
+                }
             }
         }
     }
@@ -106,6 +114,13 @@ public class ServidorEngineFalso {
         public void subscribeEvents(SubscribeEventsRequest requisicao, StreamObserver<MatchmakingEvent> resposta) {
             System.out.println("assinante conectado: " + requisicao.getSubscriberId());
             assinantes.add(resposta);
+
+            if (resposta instanceof ServerCallStreamObserver<MatchmakingEvent> observador) {
+                observador.setOnCancelHandler(() -> {
+                    assinantes.remove(resposta);
+                    System.out.println("assinante cancelado: " + requisicao.getSubscriberId());
+                });
+            }
         }
 
         @Override
