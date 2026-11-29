@@ -3,10 +3,14 @@ package br.edu.ifg.matchmaking.router.engine;
 import br.edu.ifg.matchmaking.contracts.v1.EnqueueRequest;
 import br.edu.ifg.matchmaking.contracts.v1.EnqueueResponse;
 import br.edu.ifg.matchmaking.contracts.v1.EnqueueStatus;
+import br.edu.ifg.matchmaking.contracts.v1.GetLoadRequest;
+import br.edu.ifg.matchmaking.contracts.v1.LoadReport;
 import br.edu.ifg.matchmaking.contracts.v1.MatchFound;
 import br.edu.ifg.matchmaking.contracts.v1.MatchPlayer;
 import br.edu.ifg.matchmaking.contracts.v1.MatchmakingEvent;
 import br.edu.ifg.matchmaking.contracts.v1.MatchmakingServiceGrpc;
+import br.edu.ifg.matchmaking.contracts.v1.PartitionStatus;
+import br.edu.ifg.matchmaking.contracts.v1.Role;
 import br.edu.ifg.matchmaking.contracts.v1.SubscribeEventsRequest;
 import br.edu.ifg.matchmaking.contracts.v1.VoteRequest;
 import br.edu.ifg.matchmaking.contracts.v1.VoteResponse;
@@ -102,6 +106,24 @@ public class ServidorEngineFalso {
         public void subscribeEvents(SubscribeEventsRequest requisicao, StreamObserver<MatchmakingEvent> resposta) {
             System.out.println("assinante conectado: " + requisicao.getSubscriberId());
             assinantes.add(resposta);
+        }
+
+        @Override
+        public void getLoad(GetLoadRequest requisicao, StreamObserver<LoadReport> resposta) {
+            LoadReport relatorio = LoadReport.newBuilder()
+                    .setEngineId("engine-0")
+                    .setLoadScore(10.0)
+                    .addPartitions(PartitionStatus.newBuilder()
+                            .setPartitionId(0)
+                            .setRole(Role.ROLE_PRIMARY)
+                            .setEpoch(7)
+                            .setQueuedTickets(filas.getOrDefault(0, List.of()).size())
+                            .build())
+                    .build();
+
+            System.out.println("getLoad -> engine-0 carga=10.0 epoca=7");
+            resposta.onNext(relatorio);
+            resposta.onCompleted();
         }
     }
 }

@@ -5,6 +5,7 @@ import br.edu.ifg.matchmaking.router.balancing.Tier;
 import br.edu.ifg.matchmaking.router.engine.ClienteEventos;
 import br.edu.ifg.matchmaking.router.engine.EngineClient;
 import br.edu.ifg.matchmaking.router.engine.EngineGrpc;
+import br.edu.ifg.matchmaking.router.engine.PollerCarga;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
@@ -21,6 +22,9 @@ public class RouterApplication {
         String enderecoEngine = System.getenv().getOrDefault("ENGINE_ADDRESS", "localhost:9090");
         EngineGrpc engine = new EngineGrpc(enderecoEngine);
         ClienteEventos eventos = new ClienteEventos(engine.canal());
+
+        PollerCarga poller = new PollerCarga(engine.canal());
+        poller.iniciar();
 
         Javalin app = Javalin.create();
 
@@ -82,6 +86,7 @@ public class RouterApplication {
         });
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            poller.close();
             try {
                 engine.close();
             } catch (InterruptedException e) {
