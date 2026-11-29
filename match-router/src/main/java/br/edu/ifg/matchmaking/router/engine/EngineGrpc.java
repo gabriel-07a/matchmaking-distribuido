@@ -41,9 +41,13 @@ public class EngineGrpc implements EngineClient, AutoCloseable {
             default -> throw new IllegalStateException("status do engine desconhecido: " + status);
         };
     }
+    public ManagedChannel canal() {
+        return canal;
+    }
 
     @Override
     public void close() throws InterruptedException {
+
         canal.shutdown();
     }
 }

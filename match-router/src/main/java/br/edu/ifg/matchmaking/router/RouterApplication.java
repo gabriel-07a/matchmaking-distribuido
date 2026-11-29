@@ -1,8 +1,10 @@
 package br.edu.ifg.matchmaking.router;
 
+import br.edu.ifg.matchmaking.contracts.v1.MatchmakingEvent;
 import br.edu.ifg.matchmaking.router.balancing.Tier;
+import br.edu.ifg.matchmaking.router.engine.ClienteEventos;
 import br.edu.ifg.matchmaking.router.engine.EngineClient;
-import br.edu.ifg.matchmaking.router.engine.EngineMockPorId;
+import br.edu.ifg.matchmaking.router.engine.EngineGrpc;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
@@ -12,11 +14,13 @@ import br.edu.ifg.matchmaking.router.ws.TicketIds;
 import io.javalin.Javalin;
 
 public class RouterApplication {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         String portaTexto = System.getenv("PORTA");
         int porta = portaTexto != null ? Integer.parseInt(portaTexto) : 8080;
 
-        EngineClient engine = new EngineMockPorId();
+        String enderecoEngine = System.getenv().getOrDefault("ENGINE_ADDRESS", "localhost:9090");
+        EngineGrpc engine = new EngineGrpc(enderecoEngine);
+        ClienteEventos eventos = new ClienteEventos(engine.canal());
 
         Javalin app = Javalin.create();
 
@@ -29,10 +33,8 @@ public class RouterApplication {
                 try {
                     Join join = MensagemJson.lerJoin(mensagem);
 
-                    // MMR fora das faixas lanca IllegalArgumentException, que cai no catch.
                     Tier tier = Tier.doMmr(join.mmr());
 
-                    // Evita sessoes fantasmas: uma conexao so usa um playerId.
                     String ja = ctx.attribute("playerId");
                     if (ja != null && !ja.equals(join.playerId())) {
                         ctx.send(MensagemJson.paraTexto(new Erro("ERRO", "conexao ja usa outro playerId")));
@@ -51,6 +53,8 @@ public class RouterApplication {
                             ctx.attribute("ticketId", ticketId);
                             Sessoes.registrar(join.playerId(), ctx);
                             ctx.send(MensagemJson.paraTexto(new Queued("QUEUED", join.playerId(), tier.name())));
+
+                            eventos.assinarSeNecessario("router-1", evento -> tratarEvento(evento));
                         }
                         case NOT_PRIMARY -> ctx.send(MensagemJson.paraTexto(
                                 new Erro("ERRO", "engine nao primario para a particao")));
@@ -63,7 +67,11 @@ public class RouterApplication {
                     }
                 } catch (Exception e) {
                     Erro erro = new Erro("ERRO", e.getMessage());
-                    ctx.send(MensagemJson.paraTexto(erro));
+                    try {
+                        ctx.send(MensagemJson.paraTexto(erro));
+                    } catch (Exception ignorado) {
+                        System.out.println("falha ao responder: " + ignorado.getMessage());
+                    }
                 }
             });
 
@@ -73,6 +81,27 @@ public class RouterApplication {
             });
         });
 
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                engine.close();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+
         app.start(porta);
+    }
+
+    static void tratarEvento(MatchmakingEvent evento) {
+        if (!evento.hasMatchFound()) {
+            return;
+        }
+        System.out.println("evento recebido: match " + evento.getMatchFound().getMatchId());
+        evento.getMatchFound().getPlayersList().forEach(jogador -> {
+            var ctx = Sessoes.buscar(jogador.getPlayerId());
+            if (ctx != null) {
+                ctx.send("{\"type\":\"READY_CHECK\",\"matchId\":\"" + evento.getMatchFound().getMatchId() + "\",\"deadlineMs\":15000}");
+            }
+        });
     }
 }
