@@ -5,3 +5,4 @@ resources:
   - router-deployment.yaml
   - router-service.yaml
   - engine-falso.yaml
+  - router-ingress.yaml
