@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matchmaker-engine
+  labels:
+    app: matchmaker-engine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: matchmaker-engine
+  template:
+    metadata:
+      labels:
+        app: matchmaker-engine
+    spec:
+      containers:
+        - name: engine-falso
+          image: matchmaking-engine-falso:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: matchmaker-engine
+spec:
+  selector:
+    app: matchmaker-engine
+  ports:
+    - port: 9090
+      targetPort: 9090

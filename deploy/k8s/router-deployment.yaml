@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: match-router
+  labels:
+    app: match-router
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: match-router
+  template:
+    metadata:
+      labels:
+        app: match-router
+    spec:
+      containers:
+        - name: match-router
+          image: matchmaking-router:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ENGINE_ADDRESS
+              value: matchmaker-engine:9090
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
