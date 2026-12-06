@@ -1,6 +1,7 @@
 package br.edu.ifg.matchmaking.router;
 
 import br.edu.ifg.matchmaking.contracts.v1.MatchmakingEvent;
+import br.edu.ifg.matchmaking.router.balancing.BoundedLoadBuckets;
 import br.edu.ifg.matchmaking.router.balancing.RegistroCargas;
 import br.edu.ifg.matchmaking.router.balancing.Tier;
 import br.edu.ifg.matchmaking.router.engine.*;
@@ -13,7 +14,9 @@ import br.edu.ifg.matchmaking.router.ws.TicketIds;
 import io.javalin.Javalin;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +32,10 @@ public class RouterApplication {
         String enderecoEngine = System.getenv().getOrDefault("ENGINE_ADDRESS", "localhost:9090");
         EngineGrpc engine = new EngineGrpc(enderecoEngine);
         ClienteEventos eventos = new ClienteEventos(engine.canal());
+
+        // Um cliente gRPC por engine, indexado pelo engineId (para o transbordo).
+
+        Map<String, EngineGrpc> engines = mapa.todos();
 
         String[] enderecosCarga = System.getenv()
                 .getOrDefault("ENGINE_POLL", "localhost:9090,localhost:9091,localhost:9092")
@@ -68,10 +75,9 @@ public class RouterApplication {
                     }
 
                     String ticketId = TicketIds.novo();
-                    int particao = tier.ordinal();
 
                     EngineClient.ResultadoEnqueue resultado =
-                            engine.enqueue(particao, ticketId, join.playerId(), join.mmr());
+                            enfileirar(tier, ticketId, join, engines, registro);
 
                     switch (resultado) {
                         case ACCEPTED, DUPLICATE -> {
@@ -117,6 +123,13 @@ public class RouterApplication {
                     Thread.currentThread().interrupt();
                 }
             }
+
+            try {
+                mapa.close();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+
             try {
                 engine.close();
             } catch (InterruptedException e) {
@@ -125,6 +138,32 @@ public class RouterApplication {
         }));
 
         app.start(porta);
+    }
+
+    /**
+     * Envia o JOIN para o engine escolhido pelo balanceamento. A partição
+     * continua sendo a da faixa (tier.ordinal()). Se o destino transbordado
+     * responder NOT_PRIMARY, tenta de novo no engine original.
+     */
+    static EngineClient.ResultadoEnqueue enfileirar(Tier tier, String ticketId, Join join,
+                                                    Map<String, EngineGrpc> engines,
+                                                    RegistroCargas registro) {
+        int particao = tier.ordinal();
+        String original = tier.enginePrimario();
+        String destino = BoundedLoadBuckets.escolherEngine(original, registro.copia());
+
+        if (!destino.equals(original)) {
+            System.out.println("transbordo faixa=" + tier.name() + " de " + original + " para " + destino);
+        }
+
+        EngineClient.ResultadoEnqueue resultado =
+                engines.get(destino).enqueue(particao, ticketId, join.playerId(), join.mmr());
+
+        if (resultado == EngineClient.ResultadoEnqueue.NOT_PRIMARY && !destino.equals(original)) {
+            System.out.println("destino " + destino + " respondeu NOT_PRIMARY; voltando para " + original);
+            resultado = engines.get(original).enqueue(particao, ticketId, join.playerId(), join.mmr());
+        }
+        return resultado;
     }
 
     static void tratarEvento(MatchmakingEvent evento) {
