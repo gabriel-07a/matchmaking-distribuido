@@ -12,6 +12,23 @@
     <artifactId>matchmaker-engine</artifactId>
 
     <dependencies>
+        <!-- Contrato gRPC: as classes geradas a partir do matchmaking.proto
+             (MatchmakingServiceGrpc, EnqueueRequest, MatchmakingEvent...). -->
+        <dependency>
+            <groupId>br.edu.ifg</groupId>
+            <artifactId>contracts</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- O "motor de rede" do gRPC: servidor HTTP/2 baseado no Netty.
+             "shaded" quer dizer que o Netty vem embutido com outro nome de pacote,
+             para não conflitar com outras bibliotecas que também usem Netty. -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+            <version>1.68.1</version>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -19,5 +36,60 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                maven-shade-plugin: no "mvn package" gera, ALÉM do jar normal, um
+                "fat jar" (matchmaker-engine-1.0-SNAPSHOT-all.jar) com a engine e
+                TODAS as dependências dentro. É ele que vai para a imagem Docker:
+                basta "java -jar app.jar", sem montar classpath.
+
+                shadedArtifactAttached=true mantém o jar normal intacto, porque o
+                engine-adapter do André depende dele como biblioteca.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>all</shadedClassifierName>
+                            <!-- Não gera o arquivo dependency-reduced-pom.xml na pasta do módulo -->
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <!-- Classe com o main(): permite rodar com "java -jar" -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>br.edu.ifg.matchmaking.engine.server.EngineServer</mainClass>
+                                </transformer>
+                                <!-- Junta os arquivos META-INF/services de todas as dependências.
+                                     O gRPC descobre o transporte (Netty) por eles; sem isso o
+                                     servidor não sobe dentro do fat jar. -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <filters>
+                                <!-- Assinaturas de jars de terceiros ficam inválidas quando
+                                     tudo é juntado num jar só; removê-las evita erro na JVM. -->
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>
