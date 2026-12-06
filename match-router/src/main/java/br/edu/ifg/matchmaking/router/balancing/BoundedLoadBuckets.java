@@ -1,5 +1,6 @@
 package br.edu.ifg.matchmaking.router.balancing;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -43,5 +44,37 @@ public final class BoundedLoadBuckets {
                         .thenComparing(Map.Entry.comparingByKey()))
                 .map(Map.Entry::getKey)
                 .orElseThrow(() -> new IllegalArgumentException("nenhum engine disponível"));
+    }
+
+    /**
+     * Engine que deve receber um novo jogador da faixa cujo primário é {@code original}.
+     *
+     * Só transborda se o original estiver cheio. O destino precisa existir,
+     * não estar cheio e ter carga estritamente menor que a do original.
+     * Em qualquer outro caso, devolve o original.
+     */
+    public static String escolherEngine(String original, Map<String, Double> cargas) {
+        Double cargaOriginal = cargas.get(original);
+        if (cargaOriginal == null) {
+            return original;
+        }
+
+        double media = media(cargas);
+        if (!deveDividir(cargaOriginal, media)) {
+            return original;
+        }
+
+        Map<String, Double> outros = new HashMap<>(cargas);
+        outros.remove(original);
+        if (outros.isEmpty()) {
+            return original;
+        }
+
+        String candidato = menosCarregado(outros);
+        double cargaCandidato = outros.get(candidato);
+        if (deveDividir(cargaCandidato, media) || cargaCandidato >= cargaOriginal) {
+            return original;
+        }
+        return candidato;
     }
 }

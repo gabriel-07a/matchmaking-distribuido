@@ -1,11 +1,9 @@
 package br.edu.ifg.matchmaking.router;
 
 import br.edu.ifg.matchmaking.contracts.v1.MatchmakingEvent;
+import br.edu.ifg.matchmaking.router.balancing.RegistroCargas;
 import br.edu.ifg.matchmaking.router.balancing.Tier;
-import br.edu.ifg.matchmaking.router.engine.ClienteEventos;
-import br.edu.ifg.matchmaking.router.engine.EngineClient;
-import br.edu.ifg.matchmaking.router.engine.EngineGrpc;
-import br.edu.ifg.matchmaking.router.engine.PollerCarga;
+import br.edu.ifg.matchmaking.router.engine.*;
 import br.edu.ifg.matchmaking.router.ws.Erro;
 import br.edu.ifg.matchmaking.router.ws.Join;
 import br.edu.ifg.matchmaking.router.ws.MensagemJson;
@@ -14,8 +12,17 @@ import br.edu.ifg.matchmaking.router.ws.Sessoes;
 import br.edu.ifg.matchmaking.router.ws.TicketIds;
 import io.javalin.Javalin;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
 public class RouterApplication {
     public static void main(String[] args) throws Exception {
+        MapaEngines mapa = MapaEngines.doAmbiente();
+        System.out.println("engines configurados: " + mapa.todos().keySet());
+
         String portaTexto = System.getenv("PORTA");
         int porta = portaTexto != null ? Integer.parseInt(portaTexto) : 8080;
 
@@ -23,8 +30,23 @@ public class RouterApplication {
         EngineGrpc engine = new EngineGrpc(enderecoEngine);
         ClienteEventos eventos = new ClienteEventos(engine.canal());
 
-        PollerCarga poller = new PollerCarga(engine.canal());
-        poller.iniciar();
+        String[] enderecosCarga = System.getenv()
+                .getOrDefault("ENGINE_POLL", "localhost:9090,localhost:9091,localhost:9092")
+                .split(",");
+
+        RegistroCargas registro = new RegistroCargas();
+        List<EngineGrpc> conexoesCarga = new ArrayList<>();
+        List<PollerCarga> pollers = new ArrayList<>();
+        for (String endereco : enderecosCarga) {
+            EngineGrpc conexao = new EngineGrpc(endereco.trim());
+            conexoesCarga.add(conexao);
+            PollerCarga poller = new PollerCarga(conexao.canal(), registro);
+            poller.iniciar();
+            pollers.add(poller);
+        }
+
+        ScheduledExecutorService analise = Executors.newSingleThreadScheduledExecutor();
+        analise.scheduleAtFixedRate(registro::imprimirAnalise, 2, 2, TimeUnit.SECONDS);
 
         Javalin app = Javalin.create();
 
@@ -86,7 +108,15 @@ public class RouterApplication {
         });
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            poller.close();
+            analise.shutdownNow();
+            pollers.forEach(PollerCarga::close);
+            for (EngineGrpc conexao : conexoesCarga) {
+                try {
+                    conexao.close();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             try {
                 engine.close();
             } catch (InterruptedException e) {

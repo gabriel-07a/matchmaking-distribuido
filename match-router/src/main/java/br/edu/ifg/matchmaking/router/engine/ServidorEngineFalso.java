@@ -30,6 +30,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class ServidorEngineFalso {
 
     static final int TAMANHO_SALA = 5;
+    static final String ENGINE_ID = System.getenv().getOrDefault("ENGINE_ID", "engine-0");
+    static final double ENGINE_CARGA = Double.parseDouble(System.getenv().getOrDefault("ENGINE_CARGA", "10"));
+
 
     static final List<StreamObserver<MatchmakingEvent>> assinantes = new CopyOnWriteArrayList<>();
     static final Map<Integer, List<MatchPlayer>> filas = new ConcurrentHashMap<>();
@@ -126,8 +129,8 @@ public class ServidorEngineFalso {
         @Override
         public void getLoad(GetLoadRequest requisicao, StreamObserver<LoadReport> resposta) {
             LoadReport relatorio = LoadReport.newBuilder()
-                    .setEngineId("engine-0")
-                    .setLoadScore(10.0)
+                    .setEngineId(ENGINE_ID)
+                    .setLoadScore(ENGINE_CARGA)
                     .addPartitions(PartitionStatus.newBuilder()
                             .setPartitionId(0)
                             .setRole(Role.ROLE_PRIMARY)
@@ -136,7 +139,7 @@ public class ServidorEngineFalso {
                             .build())
                     .build();
 
-            System.out.println("getLoad -> engine-0 carga=10.0 epoca=7");
+            System.out.println("getLoad -> " + ENGINE_ID + " carga=" + ENGINE_CARGA);
             resposta.onNext(relatorio);
             resposta.onCompleted();
         }
