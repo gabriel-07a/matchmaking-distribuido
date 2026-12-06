@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
 
     <modules>
+
         <module>contracts</module>
         <module>common</module>
         <module>match-router</module>
