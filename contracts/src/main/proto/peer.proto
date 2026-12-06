@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package matchmaking.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "br.edu.ifg.matchmaking.contracts.v1";
+option java_outer_classname = "PeerProto";
+
+// contrato engine <-> engine, o router não usa esse service
+// as engines formam um anel: a engine-i é primária do grupo i e manda tudo
+// q acontece nele para a engine-(i+1), q guarda uma cópia (backup)
+service PeerService {
+  // copia uma alteração do grupo para a backup, a primária só responde
+  // pro router dps q a backup confirmou (replicação síncrona)
+  rpc Replicate(ReplicateRequest) returns (PeerAck);
+
+  // "tô viva", a primária manda a cada 500 ms, se a backup ficar 2 s sem
+  // receber nada ela assume o grupo com uma época maior
+  rpc Heartbeat(HeartbeatRequest) returns (PeerAck);
+}
+
+// um ticket do jeito q ele está na fila, com a hora de entrada original
+// (a backup não pode gerar outra hora senão a janela de MMR do jogador zera)
+message ReplicatedTicket {
+  int32 partition_id = 1;
+  string ticket_id = 2;
+  string player_id = 3;
+  int32 mmr = 4;
+  google.protobuf.Timestamp enqueued_at = 5;
+}
+
+// tickets q sairam da fila pq viraram sala
+message RemoveTickets {
+  int32 partition_id = 1;
+  repeated string ticket_ids = 2;
+}
+
+// o grupo inteiro, usado qnd a backup acabou de subir ou perdeu alguma coisa
+// e precisa receber tudo de novo
+message GroupSnapshot {
+  repeated ReplicatedTicket tickets = 1;
+}
+
+message ReplicateRequest {
+  int32 group_id = 1;
+  // época de quem está mandando, se for menor q a q a backup conhece é um zumbi
+  int64 epoch = 2;
+  string from_engine_id = 3;
+  oneof op {
+    ReplicatedTicket enqueue = 4;
+    RemoveTickets remove = 5;
+    GroupSnapshot snapshot = 6;
+  }
+}
+
+message HeartbeatRequest {
+  int32 group_id = 1;
+  int64 epoch = 2;
+  string from_engine_id = 3;
+}
+
+// resposta igual para os dois rpcs
+message PeerAck {
+  // false = recusado pq a época de quem mandou é velha (outra engine já assumiu)
+  bool accepted = 1;
+  // a maior época q a backup conhece para esse grupo
+  int64 current_epoch = 2;
+  // qnd recusado, quem é o primário agora (vai no NOT_PRIMARY pro router)
+  string primary_engine_id = 3;
+  // a cópia da backup está incompleta, manda um GroupSnapshot
+  bool needs_snapshot = 4;
+}
