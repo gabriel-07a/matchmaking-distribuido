@@ -12,6 +12,10 @@ public class RegistroCargas {
         cargas.put(engineId, score);
     }
 
+    public Map<String, Double> copia() {
+        return new TreeMap<>(cargas);
+    }
+
     public void imprimirAnalise() {
         Map<String, Double> copia = new TreeMap<>(cargas);
         if (copia.isEmpty()) {
