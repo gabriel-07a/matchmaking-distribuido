@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.Objects;
 
 /**
- * Parâmetros do pareamento (ADR-0009). Ficam num objeto só para os testes
+ * Parâmetros do pareamento, ficam num objeto só para os testes
  * poderem usar valores diferentes e para virem de variáveis de ambiente depois.
  */
 public record MatchmakingConfig(

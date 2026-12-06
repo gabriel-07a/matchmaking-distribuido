@@ -6,13 +6,13 @@ import java.util.Comparator;
 import java.util.Objects;
 
 /**
- * Um pedido de partida na fila. Imutável: pode ser lido por várias threads,
- * copiado para o backup e colocado no snapshot sem medo de alguém alterá-lo.
- *
+ * Um pedido de partida na fila, imutável: pode ser lido por várias threads,
+ * copiado para o backup e colocado no snapshot sem medo de alguém alterar
+ * parâmetros
  * @param ticketId   id do pedido (chave de idempotência: Enqueue repetido não duplica)
  * @param playerId   id do jogador (um jogador só pode ter um ticket ativo)
  * @param mmr        rank do jogador
- * @param enqueuedAt hora de entrada; preservada quando ele volta ao topo após o Ready Check
+ * @param enqueuedAt hora de entrada
  */
 public record Ticket(String ticketId, String playerId, int mmr, Instant enqueuedAt) {
     //comparador que compara para a ordem da fila com: MMR, depois quem chegou primeiro e dps pelo id (desempate estável: sempre a mesma ordem)

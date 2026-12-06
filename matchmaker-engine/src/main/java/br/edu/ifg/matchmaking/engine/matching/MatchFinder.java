@@ -8,15 +8,13 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Pareamento por janela deslizante (ADR-0009).
- *
+ * pareamento por janela deslizante
  * Para cada âncora, do ticket mais antigo para o mais novo:
- *  1. calcula a janela permitida da âncora (±50, cresce com a espera, até ±400);
- *  2. pega os tickets dentro de [mmr - janela, mmr + janela], em ordem de MMR;
- *  3. entre os grupos de 5 tickets CONSECUTIVOS que contêm a âncora, escolhe
+ *  1 calcula a janela permitida da âncora (±50, cresce com a espera, até ±400);
+ *  2 pega os tickets dentro de [mmr - janela, mmr + janela], em ordem de MMR;
+ *  3 entre os grupos de 5 tickets CONSECUTIVOS que contêm a âncora, escolhe
  *     o de menor diferença entre maior e menor MMR.
  *
- * É uma função pura: não altera a fila, só devolve as salas propostas.
  */
 public final class MatchFinder {
     private final MatchmakingConfig config;

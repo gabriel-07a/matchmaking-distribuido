@@ -2,9 +2,8 @@ package br.edu.ifg.matchmaking.engine.domain;
 
 // MMR é matchmaking rating
 /**
- * Faixas fixas de MMR. Cada faixa começa com um engine primário (ADR-0004).
- * O balanceador pode depois dividir uma faixa entre engines (ADR-0003),
- * então "faixa" é a divisão inicial, não necessariamente o dono atual.
+ * Faixas fixas de MMR, cada faixa começa com um engine primário
+ * O balanceador pode depois dividir uma faixa entre engines
  */
 public enum MmrBand {
     //constantes do enum

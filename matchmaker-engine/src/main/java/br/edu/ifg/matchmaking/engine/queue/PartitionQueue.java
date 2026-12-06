@@ -8,11 +8,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 
 /**
- * Fila de uma partição, ordenada por MMR (ADR-0004, ADR-0009).
+ * Fila de uma partição, ordenada por MMR.
  *
- * Regra de concorrência: só UMA thread escreve (a thread da partição,
- * "single writer"). Por isso as operações compostas (olhar e depois inserir)
- * não precisam de lock. As estruturas são concorrentes só para que outras
+ * Regra de concorrência: só UMA thread escreve (a thread da partição) as estruturas são concorrentes só para que outras
  * threads (o GetLoad, por exemplo) possam LER o tamanho com segurança.
  */
 
