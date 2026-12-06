@@ -20,6 +20,10 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import io.grpc.StatusRuntimeException;
+
 
 public class RouterApplication {
     public static void main(String[] args) throws Exception {
@@ -150,21 +154,40 @@ public class RouterApplication {
                                                     RegistroCargas registro) {
         int particao = tier.ordinal();
         String original = tier.enginePrimario();
-        String destino = BoundedLoadBuckets.escolherEngine(original, registro.copia());
+        Map<String, Double> vivos = registro.copia();
+        String destino = BoundedLoadBuckets.escolherEngine(original, vivos);
 
         if (!destino.equals(original)) {
             System.out.println("transbordo faixa=" + tier.name() + " de " + original + " para " + destino);
         }
 
-        EngineClient.ResultadoEnqueue resultado =
-                engines.get(destino).enqueue(particao, ticketId, join.playerId(), join.mmr());
+        // Ordem de tentativa: destino escolhido, original, depois os demais vivos.
+        Set<String> ordem = new LinkedHashSet<>();
+        ordem.add(destino);
+        ordem.add(original);
+        ordem.addAll(vivos.keySet());
 
-        if (resultado == EngineClient.ResultadoEnqueue.NOT_PRIMARY && !destino.equals(original)) {
-            System.out.println("destino " + destino + " respondeu NOT_PRIMARY; voltando para " + original);
-            resultado = engines.get(original).enqueue(particao, ticketId, join.playerId(), join.mmr());
+        for (String candidato : ordem) {
+            EngineGrpc engine = engines.get(candidato);
+            if (engine == null) {
+                continue;
+            }
+            try {
+                EngineClient.ResultadoEnqueue r =
+                        engine.enqueue(particao, ticketId, join.playerId(), join.mmr());
+                if (r == EngineClient.ResultadoEnqueue.NOT_PRIMARY) {
+                    System.out.println("engine " + candidato + " nao e primario; tentando outro");
+                    continue;
+                }
+                return r;
+            } catch (StatusRuntimeException e) {
+                System.out.println("falha em " + candidato + " (" + e.getStatus().getCode()
+                        + "); reencaminhando");
+            }
         }
-        return resultado;
+        throw new IllegalStateException("nenhum engine disponivel para a faixa " + tier.name());
     }
+
 
     static void tratarEvento(MatchmakingEvent evento) {
         if (!evento.hasMatchFound()) {
