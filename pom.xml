@@ -10,11 +10,12 @@
     <packaging>pom</packaging>
 
     <modules>
-
+        <module>matchmaker-engine</module>
+        <module>engine-adapter</module>
         <module>contracts</module>
         <module>common</module>
         <module>match-router</module>
-        <module>matchmaker-engine</module>
+
     </modules>
 
     <properties>
