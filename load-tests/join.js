@@ -11,7 +11,7 @@ export const options = {
   iterations: 200,
 };
 
-const URL = 'ws://localhost:8095/ws/matchmaking';
+const URL = 'ws://localhost:8080/ws/matchmaking';
 
 export default function () {
   const playerId = `k6-${__VU}-${__ITER}`;

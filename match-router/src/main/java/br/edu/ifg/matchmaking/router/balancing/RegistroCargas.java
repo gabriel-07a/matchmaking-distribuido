@@ -8,8 +8,25 @@ public class RegistroCargas {
 
     private final Map<String, Double> cargas = new ConcurrentHashMap<>();
 
+    // partição -> engine que é PRIMÁRIA dela agora, e a época desse primário
+    private final Map<Integer, String> primarios = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> epocas = new ConcurrentHashMap<>();
+
     public void atualizar(String engineId, double score) {
         cargas.put(engineId, score);
+    }
+
+    // registra que o engine é primário da partição; só aceita época igual ou maior
+    public void registrarPrimario(int particao, String engineId, long epoca) {
+        Long atual = epocas.get(particao);
+        if (atual == null || epoca >= atual) {
+            primarios.put(particao, engineId);
+            epocas.put(particao, epoca);
+        }
+    }
+
+    public String primarioDe(int particao, String padrao) {
+        return primarios.getOrDefault(particao, padrao);
     }
 
     public Map<String, Double> copia() {

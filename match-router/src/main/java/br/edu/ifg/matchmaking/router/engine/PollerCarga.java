@@ -3,6 +3,8 @@ package br.edu.ifg.matchmaking.router.engine;
 import br.edu.ifg.matchmaking.contracts.v1.GetLoadRequest;
 import br.edu.ifg.matchmaking.contracts.v1.LoadReport;
 import br.edu.ifg.matchmaking.contracts.v1.MatchmakingServiceGrpc;
+import br.edu.ifg.matchmaking.contracts.v1.PartitionStatus;
+import br.edu.ifg.matchmaking.contracts.v1.Role;
 import br.edu.ifg.matchmaking.router.balancing.RegistroCargas;
 import io.grpc.ManagedChannel;
 
@@ -30,6 +32,11 @@ public class PollerCarga implements AutoCloseable {
             LoadReport relatorio = stub.withDeadlineAfter(2, TimeUnit.SECONDS)
                     .getLoad(GetLoadRequest.newBuilder().build());
             registro.atualizar(relatorio.getEngineId(), relatorio.getLoadScore());
+            for (PartitionStatus p : relatorio.getPartitionsList()) {
+                if (p.getRole() == Role.ROLE_PRIMARY) {
+                    registro.registrarPrimario(p.getPartitionId(), relatorio.getEngineId(), p.getEpoch());
+                }
+            }
         } catch (Exception e) {
             System.out.println("falha ao consultar carga: " + e.getMessage());
         }

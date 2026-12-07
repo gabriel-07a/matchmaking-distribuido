@@ -137,7 +137,7 @@ public class RouterApplication {
                                                     Map<String, EngineGrpc> engines,
                                                     RegistroCargas registro) {
         int particao = tier.ordinal();
-        String original = tier.enginePrimario();
+        String original = registro.primarioDe(particao, tier.enginePrimario());
         String destino = BoundedLoadBuckets.escolherEngine(original, registro.copia());
 
         if (!destino.equals(original)) {
