@@ -13,8 +13,12 @@ import br.edu.ifg.matchmaking.router.ws.Sessoes;
 import br.edu.ifg.matchmaking.router.ws.TicketIds;
 import io.javalin.Javalin;
 
+import io.grpc.StatusRuntimeException;
+
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -30,7 +34,14 @@ public class RouterApplication {
 
         // um cliente gRPC por engine, criado pelo MapaEngines a partir de ENGINES
         Map<String, EngineGrpc> engines = mapa.todos();
-        ClienteEventos eventos = new ClienteEventos(engines.get("engine-0").canal());
+        // assina os eventos de TODAS as engines logo na subida: uma sala pode sair de
+        // qualquer uma (faixa própria, transbordo ou grupo assumido num failover)
+        List<ClienteEventos> assinaturas = new ArrayList<>();
+        for (EngineGrpc engine : engines.values()) {
+            ClienteEventos eventos = new ClienteEventos(engine.canal());
+            eventos.assinarSeNecessario("router-1", RouterApplication::tratarEvento);
+            assinaturas.add(eventos);
+        }
 
         String[] enderecosCarga = System.getenv()
                 .getOrDefault("ENGINE_POLL", "localhost:9090,localhost:9091,localhost:9092")
@@ -81,7 +92,6 @@ public class RouterApplication {
                             Sessoes.registrar(join.playerId(), ctx);
                             ctx.send(MensagemJson.paraTexto(new Queued("QUEUED", join.playerId(), tier.name())));
 
-                            eventos.assinarSeNecessario("router-1", evento -> tratarEvento(evento));
                         }
                         case NOT_PRIMARY -> ctx.send(MensagemJson.paraTexto(
                                 new Erro("ERRO", "engine nao primario para a particao")));
@@ -144,14 +154,30 @@ public class RouterApplication {
             System.out.println("transbordo faixa=" + tier.name() + " de " + original + " para " + destino);
         }
 
-        EngineClient.ResultadoEnqueue resultado =
-                engines.get(destino).enqueue(particao, ticketId, join.playerId(), join.mmr());
+        // ordem de tentativa: destino escolhido, primário da faixa, depois as outras engines
+        Set<String> ordem = new LinkedHashSet<>();
+        ordem.add(destino);
+        ordem.add(original);
+        ordem.addAll(engines.keySet());
 
-        if (resultado == EngineClient.ResultadoEnqueue.NOT_PRIMARY && !destino.equals(original)) {
-            System.out.println("destino " + destino + " respondeu NOT_PRIMARY; voltando para " + original);
-            resultado = engines.get(original).enqueue(particao, ticketId, join.playerId(), join.mmr());
+        for (String candidato : ordem) {
+            EngineGrpc engine = engines.get(candidato);
+            if (engine == null) {
+                continue;
+            }
+            try {
+                EngineClient.ResultadoEnqueue resultado =
+                        engine.enqueue(particao, ticketId, join.playerId(), join.mmr());
+                if (resultado == EngineClient.ResultadoEnqueue.NOT_PRIMARY) {
+                    System.out.println("engine " + candidato + " respondeu NOT_PRIMARY; tentando outro");
+                    continue;
+                }
+                return resultado;
+            } catch (StatusRuntimeException e) {
+                System.out.println("falha em " + candidato + " (" + e.getStatus().getCode() + "); tentando outro");
+            }
         }
-        return resultado;
+        throw new IllegalStateException("nenhum engine disponivel para a faixa " + tier.name());
     }
 
     static void tratarEvento(MatchmakingEvent evento) {
