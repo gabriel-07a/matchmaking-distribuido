@@ -1,6 +1,6 @@
 # ADR-0003: Balanceamento de carga: Bounded-Load Buckets
 
-- **Status:** Aprovado
+- **Status:** Aprovado, implementado com simplificações (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 1
 - **Requisito do edital:** 4 (algoritmo de balanceamento implementado pelo grupo)
@@ -47,6 +47,16 @@ O engine do Diamante pode, por exemplo, executar também uma fila lógica "Prata
 - Teste de carga (k6) com 70% dos jogadores na faixa PRATA.
 - Comparar **mapa fixo** versus **algoritmo ligado**: carga por engine e tempo na fila (p95) no Grafana.
 - Critério de aceite: nenhum engine acima de 1,25× a média por mais de alguns ciclos, e queda do p95 em relação ao mapa fixo.
+
+## Situação na entrega (2026-12-07)
+
+- **Medir:** o `GetLoad` devolve como carga o número de tickets esperando nos grupos em que a engine é primária. Não entram p95 nem CPU.
+- **Limite:** 1,25× a média, como planejado, e só com pelo menos **10 jogadores** na fila da primária.
+- **Dividir:** em vez de dividir o intervalo de MMR na mediana, os novos jogadores da faixa cheia vão para a engine de menor carga (transbordo da faixa). Lá eles entram numa fila separada da partição, então as faixas não se misturam.
+- **Só para novos jogadores:** mantido.
+- **Juntar de volta:** acontece sozinho quando a primária deixa de passar do limite. Não há espera mínima de 10 s.
+- **Engine fora do ar:** uma engine que não responde ao `GetLoad` por 2 s sai do balanceamento, e o router tenta a próxima quando recebe `UNAVAILABLE` ou `NOT_PRIMARY`.
+- O bônus para o vizinho em MMR não foi implementado, porque dependia do empréstimo (ADR-0006, adiado).
 
 ## Referências
 

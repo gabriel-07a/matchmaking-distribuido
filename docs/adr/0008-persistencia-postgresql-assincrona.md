@@ -1,6 +1,6 @@
 # ADR-0008: PostgreSQL fora do caminho crítico
 
-- **Status:** Aprovado
+- **Status:** Adiado (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 
@@ -35,6 +35,10 @@ Usar o **PostgreSQL** apenas para dados duráveis, **fora do caminho do pareamen
 
 - Derrubar o PostgreSQL durante a carga: o pareamento continua; ao voltar, as partidas pendentes são gravadas sem duplicar.
 - Repetir a gravação da mesma partida e conferir uma só linha.
+
+## Situação na entrega (2026-12-07)
+
+Não implementado nesta entrega. Não há histórico de partidas nem penalidades. O estado da fila vive em memória e sobrevive à queda de uma engine pela replicação primário-backup (ADR-0004).
 
 ## Referências
 

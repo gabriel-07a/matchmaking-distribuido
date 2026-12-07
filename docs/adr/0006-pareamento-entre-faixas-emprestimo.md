@@ -1,6 +1,6 @@
 # ADR-0006: Pareamento entre faixas: empréstimo de tickets com lease
 
-- **Status:** Aprovado
+- **Status:** Adiado (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2 (protocolo entre engines) e Pessoa 1 (descobrir no router quais engines a janela atinge)
 - **Requisito do edital:** 3 e 4 (complementa o balanceamento e a tolerância a falhas)
@@ -59,6 +59,10 @@ O lease evita o travamento clássico do commit em duas fases: um coordenador mor
 - Jogador em 990 e outro em 1010, em engines diferentes, são pareados.
 - Matar o dono **no meio** de um empréstimo: os tickets voltam sozinhos e o verificador de invariantes termina em 0 perdidos, 0 duplicados.
 - Matar o vizinho durante o empréstimo.
+
+## Situação na entrega (2026-12-07)
+
+Não implementado nesta entrega. O transbordo do balanceamento coloca os novos jogadores de uma faixa cheia numa fila separada em outra engine. Esses jogadores são pareados entre si, mas não com os da engine original, porque o empréstimo de tickets não existe.
 
 ## Referências
 

@@ -1,6 +1,6 @@
 # ADR-0007: Stack: Java 21, virtual threads, sem Spring, Maven multi-módulo
 
-- **Status:** Aprovado
+- **Status:** Aprovado, implementado parcialmente (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 
@@ -52,6 +52,14 @@ game-simulator/     simula o jogo (ADR-0009)
 
 - `mvn -B verify` verde no CI a cada pull request.
 - Testes de unidade do balanceador (cargas simuladas) e da replicação/promoção do backup.
+
+## Situação na entrega (2026-12-07)
+
+- Java 21, sem Spring, Maven multi-módulo (`contracts`, `common`, `match-router`, `matchmaker-engine`): como planejado.
+- **Single writer:** cada grupo de replicação da engine tem uma thread exclusiva (`ScheduledExecutorService`) que faz as alterações da fila, a varredura, o heartbeat e a replicação. As threads do gRPC entregam o trabalho com `submit()` e esperam, sem locks.
+- **Virtual threads:** não foram adotadas; o gRPC e o Javalin usam os executores padrão.
+- **Bibliotecas:** só Javalin, grpc-java, protobuf e JUnit 5. AMQP, JDBC, Micrometer e Testcontainers não foram necessários, porque as partes que os usariam foram adiadas.
+- O módulo `game-simulator` e o CI no GitHub Actions não foram criados.
 
 ## Referências
 

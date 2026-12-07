@@ -1,6 +1,6 @@
 # ADR-0001: Middleware de comunicação: WebSocket, gRPC e RabbitMQ
 
-- **Status:** Aprovado
+- **Status:** Aprovado, implementado parcialmente (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 - **Requisito do edital:** 1 (middleware de comunicação com escolha justificada)
@@ -47,6 +47,12 @@ Chamadas gRPC previstas: `Enqueue`, `Leave`, `Vote`, `GetLoad`, `Replicate`, `He
 
 - Teste de falha: derrubar o engine com um Ready Check aberto e mostrar que o timer sobrevive (cenário do ADR-0005).
 - Teste de contrato: alterar um campo no `.proto` sem atualizar o outro serviço e confirmar que o build falha.
+
+## Situação na entrega (2026-12-07)
+
+A entrega usa **WebSocket** entre jogador e router e **gRPC** entre router e engine e entre engines. Isso cumpre o requisito 1: o gRPC é o middleware que liga os componentes distribuídos, escolhido pela baixa latência, pelo contrato tipado em `.proto`, pelos *deadlines* e pelo streaming de eventos.
+
+O **RabbitMQ não foi implantado**. Ele servia ao timer do Ready Check e aos eventos com o jogo (ADRs 0005 e 0009), que foram adiados. Das chamadas gRPC previstas, estão implementadas `Enqueue`, `GetLoad`, `SubscribeEvents`, `Replicate` e `Heartbeat`. `Leave` e `Vote` respondem `UNIMPLEMENTED`, e o empréstimo (`BorrowCandidates`, `ConfirmBorrow`) foi adiado.
 
 ## Referências
 

@@ -1,6 +1,6 @@
 # ADR-0005: Ready Check com TTL e dead letter exchange em quorum queues
 
-- **Status:** Aprovado
+- **Status:** Adiado (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 - **Requisito do edital:** 1 (middleware, com escolha justificada)
@@ -57,6 +57,10 @@ engine ──publica──▶ ready-check-exchange ──▶ ready-check-queue �
 
 - Matar o engine aos 7 s com votos parciais; ver o backup resolver a sala aos 15 s (punir ausentes, devolver os aceitantes).
 - Teste de idempotência: enviar a mesma mensagem expirada duas vezes e confirmar que não há efeito duplicado.
+
+## Situação na entrega (2026-12-07)
+
+Não implementado nesta entrega. Quando uma sala é formada, a engine publica o `MatchFound` e o router envia `READY_CHECK` aos jogadores, mas não há aceite, recusa, timer nem penalidade. Sem esse fluxo, o RabbitMQ deixou de ser necessário e não foi implantado.
 
 ## Referências
 

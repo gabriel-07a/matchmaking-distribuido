@@ -1,6 +1,6 @@
 # ADR-0004: Tolerância a falhas: replicação primário-backup com época
 
-- **Status:** Aprovado
+- **Status:** Aprovado, implementado (ver ADR-0010 para as diferenças)
 - **Data:** 2026-11-19
 - **Dono:** Pessoa 2
 - **Requisito do edital:** 3 (algoritmo de tolerância a falhas implementado pelo grupo)
@@ -57,6 +57,16 @@ A fila de cada faixa vive **na memória** do engine (`ConcurrentSkipListMap`), p
 - Verificador de invariantes (`tools/invariant-checker`): **0 jogadores perdidos, 0 em duas salas, 0 partidas duplicadas**.
 - Medir o tempo de failover e acompanhar no Grafana o papel e a época de cada engine.
 - Cenário extra: matar o backup; e cenário de primário zumbi com atraso de rede injetado.
+
+## Situação na entrega (2026-12-07)
+
+Implementado: anel, replicação síncrona antes do ack, heartbeat de 500 ms, timeout de 2 s, promoção com época + 1, recusa de época menor e rebaixamento do primário zumbi. Detalhes e resultados em `docs/relatorio/engine-e-tolerancia-a-falhas.md`.
+
+Diferenças:
+- **Replicação:** sem número de sequência. A ordem é garantida porque todas as alterações do grupo rodam numa única thread e cada uma é replicada antes da próxima. Uma backup que reinicia recebe um snapshot do grupo inteiro.
+- **Estados replicados:** entrada na fila e saída dos tickets que formaram sala. Leave, votos e commit não existem nesta entrega.
+- **Volta do pod:** a engine que volta descobre a época maior e se rebaixa, mas não vira backup do grupo (sem failback). Se ela voltar em menos de 2 s, antes da promoção, a fila daquele grupo se perde; por isso a demonstração usa `kubectl scale` em vez de `kubectl delete pod`.
+- **Uma falha por vez:** o grupo assumido fica sem backup.
 
 ## Referências
 

@@ -1,6 +1,6 @@
 # ADR-0009: Sala de 5 jogadores e integração com o jogo por eventos
 
-- **Status:** Aprovado
+- **Status:** Aprovado, implementado parcialmente (ver ADR-0010)
 - **Data:** 2026-11-19
 - **Dono:** Ambos
 
@@ -56,6 +56,11 @@ O módulo `game-simulator` consome `match.started`, espera cerca de 30 s e publi
 - Teste de carga com milhares de jogadores: salas de exatamente 5, diferença máxima de MMR dentro do limite da janela.
 - Matar o simulador durante partidas: as mensagens ficam no RabbitMQ e são processadas quando ele volta.
 - Enviar `match.finished` duplicado e conferir que não há efeito repetido.
+
+## Situação na entrega (2026-12-07)
+
+- **Sala de 5 e janela deslizante:** implementadas como descrito (janela de ±50, +25 a cada 5 s, até ±400). O tamanho da sala está em `MatchmakingConfig`, não num ConfigMap.
+- **Integração com o jogo por RabbitMQ e simulador:** adiados. A entrega termina na formação da sala e no envio do `READY_CHECK` ao jogador.
 
 ## Referências
 
