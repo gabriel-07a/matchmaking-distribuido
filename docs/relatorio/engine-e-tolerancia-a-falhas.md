@@ -315,14 +315,65 @@ Na mesma execução também foi verificado:
   `backup matchmaker-engine-0:9090 is back` e
   `resynced with snapshot of group 2`.
 
-### 6.3 Failover no cluster Kubernetes
+### 6.3 Sistema completo no Kubernetes
 
-> **A preencher após a integração com o router.**
-> Procedimento: subir o cluster, gerar carga com o k6 (`load-tests/join.js`),
-> derrubar a engine-0 com `kubectl scale deployment matchmaker-engine-0 --replicas=0`,
-> registrar o log da engine-1 (`kubectl logs deploy/matchmaker-engine-1`) e
-> verificar que as salas continuam saindo com `epoch=2`. Em seguida,
-> `--replicas=1` para mostrar o rebaixamento do zumbi.
+**Ambiente:** k3s v1.35.5 via k3d, com 1 servidor e 2 agentes, numa máquina com 20
+núcleos e 30 GB de RAM. Os manifests de `deploy/k8s/` foram aplicados com
+`kubectl apply -k`:
+- 3 engines, cada uma com Deployment e Service próprios;
+- o router com 2 réplicas;
+- os pods ficaram distribuídos entre os 3 nós.
+
+O tráfego entrou por `kubectl port-forward svc/match-router 8080:8080` e os
+jogadores foram simulados com os scripts k6 de `load-tests/`.
+
+**Subida do cluster.** As 3 engines subiram juntas. Nenhuma backup estava pronta
+nos primeiros 2 s, então cada engine assumiu o próprio grupo sozinha
+(`not responding ... primary of group N without backup`). Segundos depois, as
+três registraram `backup ... is back` e `resynced with snapshot`. Isso confirma o
+caminho de ressincronização no cluster.
+
+**Pareamento** (`load-tests/sala.js`, 5 jogadores por faixa):
+
+| Faixa | Engine | Jogadores na fila | `READY_CHECK` recebidos |
+|---|---|---|---|
+| PRATA (MMR 500) | engine-0 | 5 | 5 |
+| OURO (MMR 1400) | engine-1 | 5 | 5 |
+| DIAMANTE (MMR 2100) | engine-2 | 5 | 5 |
+
+**Carga e balanceamento** (`load-tests/carga.js`: 40 jogadores de OURO por
+segundo durante 20 s):
+- 801 jogadores entraram na fila, com 0 erros;
+- a sessão WebSocket (conexão, JOIN e resposta `QUEUED`) levou 11,7 ms em média,
+  com p95 de 14,8 ms;
+- o router marcou a engine-1 como `CHEIO` e desviou 315 jogadores: 160 para a
+  engine-0 e 155 para a engine-2;
+- foram formadas 95 salas na engine-1, 29 na engine-0 e 30 na engine-2.
+
+O balanceamento repartiu a faixa sobrecarregada entre as três engines.
+
+**Failover** (roteiro da seção "Tolerância a falhas" do README):
+
+1. Três jogadores de PRATA entraram (`load-tests/espera.js`) e receberam
+   `QUEUED`.
+2. A engine-0 foi derrubada com `kubectl scale deployment matchmaker-engine-0 --replicas=0`.
+3. A engine-1 registrou
+   `no heartbeat from engine-0 for 2275 ms, taking over group 0 with epoch 2 (3 tickets kept)`.
+   Entre o comando e a promoção passaram **1896 ms**.
+4. Mais dois jogadores de PRATA entraram. O router já direcionou a partição 0
+   para a engine-1, que formou a sala
+   `group=0 epoch=2 ... players=[esp1, esp2, esp3, novo1, novo2]`.
+5. **Os cinco jogadores receberam o `READY_CHECK`, inclusive os três que
+   entraram antes da queda.** As duas réplicas do router receberam o evento; só
+   a que tinha a sessão de cada jogador o repassou.
+6. A engine-0 voltou com `--replicas=1` e registrou
+   `group 0 was taken over by engine-1 (epoch 2 > 1), stepping down`. A
+   engine-2, cuja backup é a engine-0, ressincronizou com ela.
+
+**Observação de operação.** Para repetir a demonstração do zero depois de um
+failover, é preciso reiniciar também o router (`kubectl rollout restart deployment match-router`).
+Caso contrário, o router mantém registrado que a engine-1 é a primária da
+partição 0 com época 2, e as engines reiniciadas voltam com época 1.
 
 ## 7. Limitações
 
@@ -343,8 +394,8 @@ Na mesma execução também foi verificado:
    são desviados pelo router para outra engine e entram numa fila de transbordo,
    separada da cópia do grupo.
 6. **Fora do escopo desta entrega:** Ready Check com votação (RabbitMQ),
-   persistência em PostgreSQL, empréstimo entre faixas e o snapshot periódico
-   para um pod recriado do zero.
+   persistência em PostgreSQL e empréstimo entre faixas. O detalhamento está no
+   ADR-0010 e em `docs/relatorio/mudancas-em-relacao-a-proposta.md`.
 
 ## 8. Referências
 
