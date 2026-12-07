@@ -1,0 +1,6 @@
+# o q não vai pro docker build, deixa o build mais rápido e não leva lixo pra imagem
+**/target
+.git
+.idea
+*.iml
+**/node_modules
