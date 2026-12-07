@@ -1,10 +1,7 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /app
-COPY pom.xml .
-COPY contracts contracts
-COPY common common
-COPY match-router match-router
-COPY matchmaker-engine matchmaker-engine
+# copia o repositório inteiro: o maven quebra se faltar algum módulo do pom raiz
+COPY . .
 RUN mvn -q -DskipTests -pl match-router -am package
 
 FROM eclipse-temurin:21-jre

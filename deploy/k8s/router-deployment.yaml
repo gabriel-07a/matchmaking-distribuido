@@ -21,8 +21,10 @@ spec:
           ports:
             - containerPort: 8080
           env:
-            - name: ENGINE_ADDRESS
-              value: matchmaker-engine:9090
+            - name: ENGINES
+              value: "engine-0=matchmaker-engine-0:9090,engine-1=matchmaker-engine-1:9090,engine-2=matchmaker-engine-2:9090"
+            - name: ENGINE_POLL
+              value: "matchmaker-engine-0:9090,matchmaker-engine-1:9090,matchmaker-engine-2:9090"
           readinessProbe:
             tcpSocket:
               port: 8080
