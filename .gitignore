@@ -40,3 +40,6 @@ build/
 
 
 .idea/
+
+### Maven shade ###
+dependency-reduced-pom.xml
