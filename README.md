@@ -59,7 +59,7 @@ docs/                 ADRs, proposta e relatório
 
 - JDK 21 e Maven 3.9+
 - k6, para os testes com jogadores simulados
-- Docker e um cluster Kubernetes (Docker Desktop com Kubernetes, minikube ou k3s), para a implantação no VIM
+- Docker e um cluster Kubernetes (k3d, Docker Desktop com Kubernetes, minikube ou k3s), para a implantação no VIM
 - Portas livres na execução local: 8080 (router) e 9090, 9091, 9092 (engines)
 
 ## Build e testes
@@ -96,6 +96,18 @@ docker build -f match-router/Dockerfile -t matchmaking-router:latest .
 
 No Docker Desktop as imagens já ficam visíveis para o cluster. No minikube, carregue as imagens com
 `minikube image load matchmaking-engine:v1` e `minikube image load matchmaking-router:latest`.
+
+No Linux, o jeito mais simples de ter um cluster é o **k3d**, que roda o k3s dentro de containers Docker e não exige sudo. Os comandos abaixo criam um cluster com 1 servidor e 2 agentes, sem o traefik:
+
+```bash
+k3d cluster create matchmaking --agents 2 --k3s-arg "--disable=traefik@server:0" --wait
+```
+
+```bash
+k3d image import matchmaking-engine:v1 matchmaking-router:latest -c matchmaking
+```
+
+Para apagar o cluster depois da demonstração, use `k3d cluster delete matchmaking`.
 
 ### 2. Subir o cluster
 
@@ -231,7 +243,7 @@ Num teste de referência:
 | engine-0 (transbordo) | 220 | 41 |
 | engine-2 (transbordo) | 120 | 21 |
 
-O teste de carga deixa jogadores sem par nas filas. Antes do teste de failover, reinicie as engines:
+O teste de carga deixa jogadores sem par nas filas. Antes do teste de failover, reinicie as engines e o router. Rode um comando de cada vez e espere os pods antigos sumirem antes do segundo:
 
 ```bash
 kubectl scale deployment matchmaker-engine-0 matchmaker-engine-1 matchmaker-engine-2 --replicas=0
@@ -240,6 +252,14 @@ kubectl scale deployment matchmaker-engine-0 matchmaker-engine-1 matchmaker-engi
 ```bash
 kubectl scale deployment matchmaker-engine-0 matchmaker-engine-1 matchmaker-engine-2 --replicas=1
 ```
+
+```bash
+kubectl rollout restart deployment match-router
+```
+
+Espere todos os pods ficarem `Running` e as engines logarem `confirmed` ou `resynced`. Depois, reinicie o `kubectl port-forward`, porque a conexão antiga apontava para um pod do router que não existe mais.
+
+O router também precisa ser reiniciado para repetir o failover: ele guarda a época mais alta de cada partição, e as engines reiniciadas voltam com época 1.
 
 ### 3. Tolerância a falhas
 
