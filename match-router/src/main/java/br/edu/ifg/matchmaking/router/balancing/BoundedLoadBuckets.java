@@ -11,6 +11,9 @@ public final class BoundedLoadBuckets {
 
     public static final double LIMITE_DIVIDIR = 1.25;
     public static final double LIMITE_JUNTAR = 0.8;
+    // abaixo disso não vale desviar: com poucos jogadores na fila o desvio só espalha a
+    // faixa entre engines e impede de juntar 5 numa sala (10 = duas salas)
+    public static final double CARGA_MINIMA = 10.0;
 
     private BoundedLoadBuckets() {
     }
@@ -27,7 +30,7 @@ public final class BoundedLoadBuckets {
     }
 
     public static boolean deveDividir(double carga, double media) {
-        return media > 0 && carga > LIMITE_DIVIDIR * media;
+        return media > 0 && carga >= CARGA_MINIMA && carga > LIMITE_DIVIDIR * media;
     }
 
     public static boolean deveJuntar(double carga, double media) {
