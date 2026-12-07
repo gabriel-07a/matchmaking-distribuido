@@ -131,12 +131,24 @@ public final class EngineNode implements AutoCloseable {
             for (Map.Entry<Integer, Integer> entry : partitions.entrySet()) {
                 report.addPartitions(PartitionStatus.newBuilder()
                         .setPartitionId(entry.getKey())
-                        .setRole(group.isPrimary() ? Role.ROLE_PRIMARY : Role.ROLE_BACKUP)
+                        .setRole(roleOf(group, entry.getKey()))
                         .setEpoch(group.epoch())
                         .setQueuedTickets(entry.getValue()));
             }
         }
         return report.setLoadScore(load).build();
+    }
+
+    /**
+     * papel dessa engine na partição, só a partição de casa do grupo tem papel de verdade
+     * (PRIMARY ou BACKUP), as filas de transbordo vão como UNSPECIFIED, senão o router
+     * achava q essa engine virou primária da faixa de outra engine
+     */
+    private static Role roleOf(ReplicaGroup group, int partitionId) {
+        if (partitionId != group.groupId()) {
+            return Role.ROLE_UNSPECIFIED;
+        }
+        return group.isPrimary() ? Role.ROLE_PRIMARY : Role.ROLE_BACKUP;
     }
 
     public EngineSettings settings() {
